@@ -1,12 +1,54 @@
 {
   "name": "pomodoro-timer",
   "version": "1.0.0",
-  "description": "桌面番茄钟",
+  "description": "桌面番茄钟 - 基于 Electron 的番茄工作法计时器",
   "main": "main.js",
+  "author": "xxxshu",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.xxxshu.pomodoro-timer",
+    "productName": "番茄钟",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "font_aqyh4j0nt8/**/*"
+    ],
+    "extraResources": [
+      { "from": "data", "to": "data" }
+    ],
+    "win": {
+      "icon": "renderer/assets/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "uninstallDisplayName": "番茄钟"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.exe"
+    }
   },
   "devDependencies": {
-    "electron": "^25.0.0"
+    "electron": "^25.0.0",
+    "electron-builder": "^26.8.1"
   }
 }

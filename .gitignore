@@ -1,5 +1,6 @@
 node_modules/
 data/
 *.png
+release/
 .DS_Store
 Thumbs.db
