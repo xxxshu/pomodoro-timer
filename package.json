@@ -20,19 +20,22 @@
       "renderer/**/*",
       "font_aqyh4j0nt8/**/*"
     ],
-    "extraResources": [
-      { "from": "data", "to": "data" }
-    ],
     "win": {
       "icon": "renderer/assets/icon.png",
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "ia32",
+            "x64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "ia32",
+            "x64"
+          ]
         }
       ]
     },
@@ -41,10 +44,11 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "uninstallDisplayName": "番茄钟"
+      "uninstallDisplayName": "番茄钟",
+      "artifactName": "${productName} Setup ${version}-${arch}.exe"
     },
     "portable": {
-      "artifactName": "${productName}-${version}-portable.exe"
+      "artifactName": "${productName}-${version}-portable-${arch}.exe"
     }
   },
   "devDependencies": {

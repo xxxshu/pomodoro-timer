@@ -6,9 +6,17 @@ let win = null;
 let tray = null;
 let isQuitting = false;
 
-const dataDir = path.join(__dirname, 'data');
-const settingsPath = path.join(dataDir, 'settings.json');
-const statsPath = path.join(dataDir, 'stats.json');
+let dataDir, iconCachePath, settingsPath, statsPath;
+
+function initPaths() {
+  const userDataPath = app.getPath('userData');
+  dataDir = app.isPackaged
+    ? path.join(userDataPath, 'data')
+    : path.join(__dirname, 'data');
+  iconCachePath = path.join(userDataPath, 'icon.png');
+  settingsPath = path.join(dataDir, 'settings.json');
+  statsPath = path.join(dataDir, 'stats.json');
+}
 
 function ensureDataDir() {
   if (!fs.existsSync(dataDir)) {
@@ -40,10 +48,17 @@ function writeJSON(filePath, data) {
 }
 
 function loadCachedIcon() {
-  const pngPath = path.join(__dirname, 'renderer', 'assets', 'icon.png');
   try {
-    if (fs.existsSync(pngPath) && fs.statSync(pngPath).size > 500) {
-      const img = nativeImage.createFromPath(pngPath);
+    if (fs.existsSync(iconCachePath) && fs.statSync(iconCachePath).size > 500) {
+      const img = nativeImage.createFromPath(iconCachePath);
+      if (!img.isEmpty()) return img;
+    }
+  } catch (_) { /* fall through */ }
+  const bundledPath = path.join(__dirname, 'renderer', 'assets', 'icon.png');
+  try {
+    if (fs.existsSync(bundledPath) && fs.statSync(bundledPath).size > 500) {
+      const buf = fs.readFileSync(bundledPath);
+      const img = nativeImage.createFromBuffer(buf, { width: 256, height: 256 });
       if (!img.isEmpty()) return img;
     }
   } catch (_) { /* fall through */ }
@@ -55,7 +70,6 @@ async function generateAppIcon() {
   if (cached) return cached;
 
   const svgPath = path.join(__dirname, 'renderer', 'assets', 'icon-tomato.svg');
-  const pngPath = path.join(__dirname, 'renderer', 'assets', 'icon.png');
   try {
     const svgContent = fs.readFileSync(svgPath, 'utf-8');
     const html = `<!DOCTYPE html><html><head><style>body{margin:0;background:transparent;width:256px;height:256px;display:flex;align-items:center;justify-content:center;overflow:hidden}</style></head><body>${svgContent}</body></html>`;
@@ -81,7 +95,7 @@ async function generateAppIcon() {
 
     const resized = rawImage.resize({ width: 256, height: 256 });
     const pngBuffer = resized.toPNG();
-    try { fs.writeFileSync(pngPath, pngBuffer); } catch (_) { /* cache best-effort */ }
+    try { fs.writeFileSync(iconCachePath, pngBuffer); } catch (_) { /* cache best-effort */ }
     return nativeImage.createFromBuffer(pngBuffer);
   } catch (_) {
     return nativeImage.createEmpty();
@@ -201,6 +215,7 @@ function registerIPC() {
 }
 
 app.whenReady().then(async () => {
+  initPaths();
   Menu.setApplicationMenu(null);
   ensureDataDir();
   registerIPC();
