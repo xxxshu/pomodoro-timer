@@ -1,0 +1,58 @@
+/* Statistics Panel */
+#stats-panel {
+  width: 100%;
+  flex-shrink: 0;
+  max-height: 120px;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+#stats-today {
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+  text-align: center;
+}
+
+#stats-weekly {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  height: 60px;
+}
+
+.weekly-bar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  max-width: 36px;
+}
+
+.weekly-bar {
+  width: 100%;
+  background: var(--color-highlight);
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+  transition: height var(--transition-normal);
+}
+
+.weekly-bar.today {
+  background: var(--color-primary);
+}
+
+.weekly-label {
+  font-size: 10px;
+  color: var(--color-muted);
+}
+
+.weekly-count {
+  font-size: 10px;
+  color: var(--color-text);
+  font-weight: 500;
+}

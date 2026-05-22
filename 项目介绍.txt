@@ -1,0 +1,116 @@
+========================================
+  番茄钟（Pomodoro Timer）—— 项目介绍
+========================================
+
+一、项目概述
+
+番茄钟是一款基于 Electron 构建的桌面端番茄工作法计时器应用。它以轻量、简洁的窗口形态常驻桌面，帮助用户实践"专注工作—规律休息"的时间管理方法论。应用支持 Windows 平台，采用纯前端技术栈（HTML/CSS/JS + Electron），无需网络连接，所有数据均存储在本地。
+
+二、项目解决的核心痛点
+
+1. 注意力碎片化与拖延问题
+在现代高强度的工作环境中，人们的注意力极易被社交媒体、即时通讯和各种弹窗打断。番茄工作法通过将工作时间切分为固定长度的"番茄时段"（默认 25 分钟），让用户聚焦于单一任务，从而降低启动门槛、对抗拖延倾向。本应用将这一方法论数字化，用户只需点击"开始"，即可进入一个不受打扰的专注周期。
+
+2. 缺乏规律的休息节奏
+长时间连续工作会导致认知疲劳、效率递减。番茄钟内置的工作-休息轮换机制强制用户在每段专注之后进行短休息，并在完成一定次数的番茄钟后安排长休息。这种节奏感是手动计时或简单闹钟难以维持的——应用会自动判断下一段应该进入短休息还是长休息，无需用户自己计算。
+
+3. 工作成果不可量化
+很多人一天结束时感觉"忙了一天却不知道做了什么"。本应用为每次完成的番茄钟自动记录数据，提供今日统计和周度柱状图，将抽象的"专注时间"转化为可视化的数字。用户可以看到自己今天完成了几个番茄钟、累计专注了多少小时，以及本周每天的产量趋势。
+
+4. 工具本身的干扰性
+市面上许多计时工具要么是网页版（需要浏览器，容易被其他标签页分散注意力），要么功能臃肿（夹杂任务管理、团队协作等重功能）。本应用定位为"纯粹的计时器"——一个 380×550 的小窗口，界面只有进度环、计时数字、三个核心按钮和统计面板。它常驻系统托盘，双击即可唤出，完成时通过系统通知提醒，不打断当前工作流。
+
+三、核心功能模块
+
+- 计时引擎：支持工作（25 分钟可配置）、短休息（5 分钟可配置）、长休息（15 分钟可配置）三种模式，长休息间隔（默认每 4 个番茄钟触发一次）可调。
+- 环形进度条：SVG 圆环实时反映剩余时间比例，工作模式为番茄红色，休息模式为中性灰色。
+- 系统托盘：关闭窗口后应用常驻托盘，右键菜单提供"显示/隐藏""开始/暂停""重置""退出"四种快捷操作，双击托盘图标唤出窗口。
+- 桌面通知：每个阶段结束时弹出系统原生通知（"工作完成！该休息一下了" / "休息结束！准备开始工作"），点击通知可唤出主窗口。
+- 数据统计：按日期记录每次完成的番茄钟数量和累计专注分钟数，主界面展示今日汇总和近 7 天的柱状对比图。
+- 窗口置顶：一键将计时器钉在所有窗口之上，方便随时查看剩余时间。
+- 本地持久化：设置和统计数据以 JSON 文件形式存储在 data/ 目录下，启动时自动读取，无需账号体系。
+
+四、核心逻辑流
+
+整个应用的状态机围绕三种计时模式（mode）和五种运行状态（state）展开。
+
+（1）状态定义
+  - 模式（mode）：work（工作）、shortBreak（短休息）、longBreak（长休息）
+  - 状态（state）：idle（就绪）、running（运行中）、paused（已暂停）、finished（已完成）
+
+（2）主流程
+
+Step 1 — 启动与初始化
+应用启动 → Electron 主进程创建窗口、初始化系统托盘、注册 IPC 通信通道 → 渲染进程加载 index.html → 各模块（Timer / ProgressRing / Controls / Stats / Settings）依次初始化 → 从 data/settings.json 读取用户偏好配置 → 从 data/stats.json 读取历史统计数据 → 界面进入"就绪"状态，计时器显示 25:00，模式为 work。
+
+Step 2 — 开始工作
+用户点击"开始"按钮（或通过托盘菜单"开始/暂停"）→ Timer.start() 被调用 → state 从 idle 变为 running → 启动 setInterval(200ms) 精度的倒计时 → 每 200ms 触发 'tick' 事件 → 渲染层更新环形进度（stroke-dashoffset 随剩余时间减少）和数字显示（mm:ss）→ 状态标签显示"专注中"并以番茄色高亮。
+
+Step 3 — 暂停与继续
+用户点击"暂停"→ Timer.pause() → 清除计时 interval，记录当前剩余秒数 → state 变为 paused → 状态标签显示"已暂停"，冒号闪烁动画停止 → 用户点击"继续"→ Timer.start() 重新以当前剩余秒数为起点开始倒计时。
+
+Step 4 — 工作阶段完成
+倒计时归零 → state 变为 finished → 'sessionComplete' 事件触发 → 判断 mode === 'work'：
+  - 如果是工作阶段：completedPomodoros 自增 1 → 触发 'pomodoroIncremented'（更新顶部番茄计数器）→ Stats.recordPomodoro() 将今日数据写入 stats.json → 系统通知"工作完成！该休息一下了" → 按钮文案变为"去休息"
+  - 如果是休息阶段：系统通知"休息结束！准备开始工作" → 按钮文案变为"开始工作"
+
+Step 5 — 模式切换
+用户点击"去休息"→ Timer.start() 检测到 state === 'finished' 且 mode === 'work' → 调用 _nextBreakMode()：
+  如果 completedPomodoros % longBreakInterval === 0 → 进入 longBreak 模式（默认 15 分钟）
+  否则 → 进入 shortBreak 模式（默认 5 分钟）
+→ 重新设置 totalSeconds 和 remainingSeconds → state 变为 running → 进度环颜色切换为灰色。
+
+同理，休息结束后用户点击"开始工作"→ 模式切回 work → 开始新的番茄钟周期。
+
+Step 6 — 跳过休息
+在休息阶段（shortBreak 或 longBreak 的 running/paused 状态），"跳过休息"按钮可见 → 用户点击 → Timer.skip() → 强制切回 work 模式，state 重置为 idle。
+
+Step 7 — 重置
+用户随时可点击"重置"→ Timer.reset() → 保持当前 mode 不变，remainingSeconds 恢复为该 mode 的完整时长，state 回到 idle → 进度环动画复位。
+
+Step 8 — 设置变更
+用户点击齿轮图标 → 设置面板以 overlay 形式弹出 → 修改工作时长 / 短休息 / 长休息 / 长休息间隔 → 点击"完成"或按 Esc → Settings.saveAndClose() → 新值写入 data/settings.json → Timer.updateDurations() 更新内存中的时长配置 → 下一次模式切换时生效。
+
+Step 9 — 窗口关闭与托盘驻留
+用户点击窗口关闭按钮 → close 事件被拦截（除非正在退出应用）→ win.hide() 隐藏窗口 → 应用继续在系统托盘运行，计时不受影响 → 双击托盘图标或通过托盘菜单"显示/隐藏"恢复窗口。
+
+五、技术架构
+
+- 框架：Electron（主进程 + 渲染进程）
+- 进程通信：contextBridge + ipcRenderer/ipcMain（安全的 IPC 通道）
+- 数据存储：本地 JSON 文件（data/settings.json、data/stats.json）
+- 图标方案：SVG → 离屏 BrowserWindow 渲染 → 截屏生成 PNG → 缓存复用
+- 状态管理：发布/订阅模式（Timer 模块内部维护 listeners 对象，各 UI 模块通过 .on() 订阅事件）
+- 样式：纯 CSS 变量驱动，支持主题色统一管理
+
+六、项目结构总览
+
+番茄钟/
+├── main.js                  # Electron 主进程（窗口、托盘、IPC、通知）
+├── preload.js               # 预加载脚本（安全暴露 API 给渲染进程）
+├── package.json             # 项目配置与依赖
+├── data/                    # 运行时数据（settings.json、stats.json）
+├── font_aqyh4j0nt8/         # 图标字体文件
+├── renderer/
+│   ├── index.html           # 主界面结构
+│   ├── assets/              # 静态资源（图标、图标字体）
+│   ├── styles/              # 样式表（CSS 变量 + 模块化）
+│   │   ├── main.css
+│   │   ├── timer.css
+│   │   ├── controls.css
+│   │   ├── stats.css
+│   │   └── settings.css
+│   └── scripts/             # 渲染进程脚本（模块化 IIFE）
+│       ├── app.js           # 应用入口，协调各模块
+│       ├── timer.js         # 计时引擎（状态机核心）
+│       ├── progress-ring.js # SVG 环形进度条
+│       ├── controls.js      # 按钮交互逻辑
+│       ├── stats.js         # 数据统计与渲染
+│       ├── settings.js      # 设置面板逻辑
+│       └── ipc-bridge.js    # IPC 通信封装层
+└── node_modules/            # 依赖（仅 electron）
+
+七、运行方式
+
+  npm install
+  npm start

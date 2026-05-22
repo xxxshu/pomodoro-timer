@@ -1,0 +1,57 @@
+/* Controls */
+#controls {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+  width: 100%;
+  justify-content: center;
+}
+
+button {
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  padding: 10px 24px;
+  font-weight: 500;
+  transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  min-width: 120px;
+}
+
+.btn-primary:hover {
+  background: #b44d3e;
+  box-shadow: var(--shadow-md);
+}
+
+.btn-secondary {
+  background: var(--color-secondary);
+  color: var(--color-text);
+}
+
+.btn-secondary:hover {
+  background: var(--color-muted);
+}
+
+#btn-skip {
+  background: var(--color-highlight);
+  color: var(--color-primary);
+}
+
+#btn-skip:hover {
+  background: #f0cfc0;
+}
+
+/* Pin active state */
+#btn-pin.pinned {
+  color: var(--color-primary);
+}
