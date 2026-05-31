@@ -30,11 +30,13 @@ const Settings = (() => {
 
   function open() {
     overlay.classList.remove('hidden');
+    overlay.setAttribute('aria-hidden', 'false');
   }
 
   function saveAndClose() {
     const settings = readValues();
     overlay.classList.add('hidden');
+    overlay.setAttribute('aria-hidden', 'true');
     if (_onSave) _onSave(settings);
   }
 

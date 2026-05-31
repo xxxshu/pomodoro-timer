@@ -1,6 +1,6 @@
 {
   "name": "pomodoro-timer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "桌面番茄钟 - 基于 Electron 的番茄工作法计时器",
   "main": "main.js",
   "author": "xxxshu",

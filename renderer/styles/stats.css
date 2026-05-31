@@ -15,6 +15,9 @@
   font-size: var(--font-size-small);
   color: var(--color-text);
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #stats-weekly {
